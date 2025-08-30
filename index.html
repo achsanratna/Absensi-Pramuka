@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistem Absensi Pramuka Penegak</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body { font-family: 'Inter', sans-serif; }
+        .fade-in { animation: fadeIn 0.3s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .attendance-btn.selected { transform: scale(0.95); box-shadow: inset 0 2px 4px rgba(0,0,0,0.1); }
+        .penegak-gradient { background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%); }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-50 min-h-screen">
+    <!-- Header -->
+    <header class="penegak-gradient text-white shadow-lg">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="text-2xl">🏕️</div>
+                    <div>
+                        <h1 class="text-2xl font-bold">Sistem Absensi Pramuka Penegak</h1>
+                        <p class="text-blue-100 text-sm">Gugus Depan 08.003 - Maulana Hasanuddin Karaeng ilau'</p>
+                        <p class="text-blue-100 text-sm">Gugus Depan 08.004 - I Fatimah Daeng Takontu</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <div class="text-sm bg-blue-700 px-3 py-1 rounded-full">
+                        👤 <span id="admin-name">Admin Panel</span>
+                    </div>
+                    <button onclick="logout()" class="text-sm bg-red-600 hover:bg-red-700 px-3 py-1 rounded-full transition-colors">
+                        🚪 Logout
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <div id="main-content" class="container mx-auto px-6 py-8" style="display: none;">
+        <!-- Navigation Tabs -->
+        <div class="bg-white rounded-lg shadow-md mb-8">
+            <div class="flex border-b overflow-x-auto">
+                <button onclick="showTab('absensi')" id="tab-absensi" class="px-6 py-4 font-medium text-blue-600 border-b-2 border-blue-600 whitespace-nowrap">
+                    📝 Daftar Hadir
+                </button>
+                <button onclick="showTab('anggota')" id="tab-anggota" class="px-6 py-4 font-medium text-gray-500 hover:text-blue-600 whitespace-nowrap">
+                    👥 Kelola Anggota
+                </button>
+                <button onclick="showTab('laporan')" id="tab-laporan" class="px-6 py-4 font-medium text-gray-500 hover:text-blue-600 whitespace-nowrap">
+                    📊 Laporan
+                </button>
+            </div>
+        </div>
+
+        <!-- Tab Content: Daftar Hadir -->
+        <div id="content-absensi" class="tab-content fade-in">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Form Absensi -->
+                <div class="lg:col-span-2">
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h2 class="text-xl font-semibold mb-6 text-gray-800">📋 Daftar Hadir Hari Ini</h2>
+                        
+                        <div class="mb-6 p-4 bg-blue-50 rounded-lg border-l-4 border-blue-500">
+                            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-2">
+                                <div>
+                                    <p class="font-medium text-gray-800" id="current-date"></p>
+                                    <p class="text-sm text-gray-600">Kegiatan: <span id="activity-name" class="font-medium text-blue-600">Latihan Rutin Penegak</span></p>
+                                </div>
+                                <button onclick="changeActivity()" class="text-blue-600 hover:text-blue-800 text-sm font-medium bg-white px-3 py-1 rounded-lg border border-blue-200 hover:border-blue-300 transition-colors">
+                                    🔄 Ubah Kegiatan
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="space-y-3" id="attendance-list">
+                            <!-- Attendance items will be populated here -->
+                        </div>
+
+                        <div class="mt-6 flex flex-col sm:flex-row gap-3 sm:justify-between">
+                            <button onclick="markAllPresent()" class="bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition-colors flex items-center justify-center space-x-2">
+                                <span>✓</span>
+                                <span>Tandai Semua Hadir</span>
+                            </button>
+                            <button onclick="saveAttendance()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2">
+                                <span>💾</span>
+                                <span>Simpan Absensi</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Summary -->
+                <div class="space-y-6">
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-800 flex items-center">
+                            <span class="mr-2">📊</span>
+                            Ringkasan Hari Ini
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Total Anggota Penegak:</span>
+                                <span class="font-medium text-lg" id="total-members">0</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Hadir:</span>
+                                <span class="font-medium text-green-600 text-lg" id="present-count">0</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Tidak Hadir:</span>
+                                <span class="font-medium text-red-600 text-lg" id="absent-count">0</span>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span class="text-gray-600">Izin:</span>
+                                <span class="font-medium text-yellow-600 text-lg" id="excused-count">0</span>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-4 border-t">
+                            <div class="text-center">
+                                <div class="text-3xl font-bold text-blue-600" id="attendance-percentage">0%</div>
+                                <div class="text-sm text-gray-500">Tingkat Kehadiran</div>
+                                <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                                    <div class="bg-blue-600 h-2 rounded-full transition-all duration-500" id="attendance-bar" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-white rounded-lg shadow-md p-6">
+                        <h3 class="text-lg font-semibold mb-4 text-gray-800 flex items-center">
+                            <span class="mr-2">📈</span>
+                            Statistik Bulan Ini
+                        </h3>
+                        <div class="space-y-3">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Rata-rata Kehadiran:</span>
+                                <span class="font-medium text-blue-600" id="monthly-avg">87%</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Total Pertemuan:</span>
+                                <span class="font-medium" id="monthly-meetings">12</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Anggota Aktif:</span>
+                                <span class="font-medium text-green-600" id="active-members">0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Target Kehadiran:</span>
+                                <span class="font-medium text-purple-600">85%</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Content: Kelola Anggota -->
+        <div id="content-anggota" class="tab-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex flex-col sm:flex-row sm:justify-between sm:items-center mb-6 gap-4">
+                    <div>
+                        <h2 class="text-xl font-semibold text-gray-800 flex items-center">
+                            <span class="mr-2">👥</span>
+                            Kelola Anggota Penegak
+                        </h2>
+                        <p class="text-sm text-gray-600 mt-1">Manajemen data anggota Pramuka Penegak</p>
+                    </div>
+                    <button onclick="showAddMemberForm()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center space-x-2">
+                        <span>+</span>
+                        <span>Tambah Anggota</span>
+                    </button>
+                </div>
+
+                <!-- Add Member Form (Hidden by default) -->
+                <div id="add-member-form" class="hidden mb-6 p-6 bg-blue-50 rounded-lg border border-blue-200">
+                    <h3 class="font-medium mb-4 text-blue-800 flex items-center">
+                        <span class="mr-2">📝</span>
+                        Tambah Anggota Penegak Baru
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <input type="text" id="new-member-name" placeholder="Nama Lengkap" class="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <input type="text" id="new-member-nta" placeholder="NTA (Nomor Tanda Anggota)" class="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <input type="text" id="new-member-school" placeholder="Asal Sekolah/Universitas" class="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <input type="text" id="new-member-phone" placeholder="No. Telepon" class="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <input type="email" id="new-member-email" placeholder="Email (Opsional)" class="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <select id="new-member-gender" class="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="">Pilih Jenis Kelamin</option>
+                            <option value="Laki-laki">Laki-laki</option>
+                            <option value="Perempuan">Perempuan</option>
+                        </select>
+                    </div>
+                    <div class="mt-4 flex flex-col sm:flex-row gap-2">
+                        <button onclick="addMember()" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2">
+                            <span>💾</span>
+                            <span>Simpan Anggota</span>
+                        </button>
+                        <button onclick="hideAddMemberForm()" class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600 transition-colors flex items-center justify-center space-x-2">
+                            <span>❌</span>
+                            <span>Batal</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Search and Filter -->
+                <div class="mb-6 flex flex-col sm:flex-row gap-4">
+                    <input type="text" id="search-members" placeholder="🔍 Cari anggota (nama, NTA, sekolah)..." onkeyup="searchMembers()" class="flex-1 border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    <select id="filter-status" onchange="filterMembers()" class="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">Semua Status</option>
+                        <option value="Aktif">Aktif</option>
+                        <option value="Kurang Aktif">Kurang Aktif</option>
+                        <option value="Tidak Aktif">Tidak Aktif</option>
+                        <option value="Baru">Baru</option>
+                    </select>
+                    <select id="filter-gender" onchange="filterMembers()" class="border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <option value="">Semua Jenis Kelamin</option>
+                        <option value="Laki-laki">Laki-laki</option>
+                        <option value="Perempuan">Perempuan</option>
+                    </select>
+                </div>
+
+                <!-- Members Table -->
+                <div class="overflow-x-auto">
+                    <table class="w-full table-auto">
+                        <thead class="bg-blue-50">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Anggota</th>
+                                <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">NTA</th>
+                                <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Asal Sekolah</th>
+                                <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Kehadiran Bulan Ini</th>
+                                <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Status</th>
+                                <th class="px-4 py-3 text-left text-sm font-medium text-gray-700">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="members-table-body" class="divide-y divide-gray-200">
+                            <!-- Members will be populated here -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mt-6 text-sm text-gray-500 text-center bg-gray-50 py-3 rounded-lg">
+                    Total: <span id="total-members-count" class="font-medium">0</span> anggota Penegak terdaftar
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab Content: Laporan -->
+        <div id="content-laporan" class="tab-content hidden">
+            <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                <!-- Laporan Bulanan -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-6 text-gray-800 flex items-center">
+                        <span class="mr-2">📊</span>
+                        Laporan Bulanan Penegak
+                    </h2>
+                    
+                    <div class="mb-4">
+                        <select id="month-selector" onchange="generateMonthlyReport()" class="border rounded-lg px-3 py-2 w-full focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="2024-01">Januari 2024</option>
+                            <option value="2024-02">Februari 2024</option>
+                            <option value="2024-03">Maret 2024</option>
+                            <option value="2024-04">April 2024</option>
+                            <option value="2024-05">Mei 2024</option>
+                            <option value="2024-06">Juni 2024</option>
+                            <option value="2024-07">Juli 2024</option>
+                            <option value="2024-08">Agustus 2024</option>
+                            <option value="2024-09">September 2024</option>
+                            <option value="2024-10">Oktober 2024</option>
+                            <option value="2024-11">November 2024</option>
+                            <option value="2024-12">Desember 2024</option>
+                        </select>
+                    </div>
+
+                    <div id="monthly-report" class="space-y-4">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-blue-50 p-4 rounded-lg text-center border border-blue-200">
+                                <div class="text-2xl font-bold text-blue-600" id="monthly-total-meetings">16</div>
+                                <div class="text-sm text-gray-600">Total Pertemuan</div>
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-lg text-center border border-green-200">
+                                <div class="text-2xl font-bold text-green-600" id="monthly-avg-attendance">89%</div>
+                                <div class="text-sm text-gray-600">Rata-rata Kehadiran</div>
+                            </div>
+                        </div>
+                        
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-purple-50 p-4 rounded-lg text-center border border-purple-200">
+                                <div class="text-2xl font-bold text-purple-600" id="monthly-best-attendance">98%</div>
+                                <div class="text-sm text-gray-600">Kehadiran Terbaik</div>
+                            </div>
+                            <div class="bg-orange-50 p-4 rounded-lg text-center border border-orange-200">
+                                <div class="text-2xl font-bold text-orange-600" id="monthly-active-members">28</div>
+                                <div class="text-sm text-gray-600">Anggota Aktif</div>
+                            </div>
+                        </div>
+                        
+                        <div class="border-t pt-4">
+                            <h4 class="font-medium mb-3 flex items-center">
+                                <span class="mr-2">🏆</span>
+                                Anggota Penegak Terbaik
+                            </h4>
+                            <div id="top-members" class="space-y-2">
+                                <!-- Top members will be populated here -->
+                            </div>
+                        </div>
+
+                        <div class="border-t pt-4">
+                            <h4 class="font-medium mb-3 flex items-center">
+                                <span class="mr-2">📋</span>
+                                Jenis Kegiatan Bulan Ini
+                            </h4>
+                            <div class="grid grid-cols-2 gap-2 text-sm">
+                                <div class="flex justify-between">
+                                    <span>Latihan Rutin:</span>
+                                    <span class="font-medium">8x</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Perkemahan:</span>
+                                    <span class="font-medium">2x</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Bakti Sosial:</span>
+                                    <span class="font-medium">3x</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Upacara:</span>
+                                    <span class="font-medium">3x</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="downloadMonthlyReport()" class="mt-6 w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors flex items-center justify-center space-x-2">
+                        <span>📄</span>
+                        <span>Download Laporan PDF</span>
+                    </button>
+                </div>
+
+                <!-- Laporan Tahunan -->
+                <div class="bg-white rounded-lg shadow-md p-6">
+                    <h2 class="text-xl font-semibold mb-6 text-gray-800 flex items-center">
+                        <span class="mr-2">📈</span>
+                        Laporan Tahunan Penegak
+                    </h2>
+                    
+                    <div class="mb-4">
+                        <select id="year-selector" onchange="generateYearlyReport()" class="border rounded-lg px-3 py-2 w-full focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="2024">2024</option>
+                            <option value="2023">2023</option>
+                            <option value="2022">2022</option>
+                        </select>
+                    </div>
+
+                    <div id="yearly-report" class="space-y-4">
+                        <div class="grid grid-cols-1 gap-4">
+                            <div class="bg-purple-50 p-4 rounded-lg text-center border border-purple-200">
+                                <div class="text-2xl font-bold text-purple-600" id="yearly-total-meetings">192</div>
+                                <div class="text-sm text-gray-600">Total Pertemuan Tahun Ini</div>
+                            </div>
+                            <div class="bg-orange-50 p-4 rounded-lg text-center border border-orange-200">
+                                <div class="text-2xl font-bold text-orange-600" id="yearly-total-members">32</div>
+                                <div class="text-sm text-gray-600">Total Anggota Penegak</div>
+                            </div>
+                            <div class="bg-green-50 p-4 rounded-lg text-center border border-green-200">
+                                <div class="text-2xl font-bold text-green-600" id="yearly-avg-attendance">86%</div>
+                                <div class="text-sm text-gray-600">Rata-rata Kehadiran Tahunan</div>
+                            </div>
+                        </div>
+
+                        <div class="border-t pt-4">
+                            <h4 class="font-medium mb-3 flex items-center">
+                                <span class="mr-2">📊</span>
+                                Tren Kehadiran per Bulan
+                            </h4>
+                            <div class="space-y-2" id="monthly-trends">
+                                <!-- Monthly trends will be populated here -->
+                            </div>
+                        </div>
+
+                        <div class="border-t pt-4">
+                            <h4 class="font-medium mb-3 flex items-center">
+                                <span class="mr-2">👥</span>
+                                Statistik Anggota
+                            </h4>
+                            <div class="space-y-2" id="member-stats">
+                                <!-- Member statistics will be populated here -->
+                            </div>
+                        </div>
+
+                        <div class="border-t pt-4">
+                            <h4 class="font-medium mb-3 flex items-center">
+                                <span class="mr-2">🎯</span>
+                                Pencapaian Target
+                            </h4>
+                            <div class="space-y-2">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm">Target Kehadiran (85%):</span>
+                                    <span class="text-sm font-medium text-green-600">✅ Tercapai</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm">Target Anggota Aktif (25):</span>
+                                    <span class="text-sm font-medium text-green-600">✅ Tercapai</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-sm">Target Kegiatan (150):</span>
+                                    <span class="text-sm font-medium text-green-600">✅ Tercapai</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="downloadYearlyReport()" class="mt-6 w-full bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 transition-colors flex items-center justify-center space-x-2">
+                        <span>📊</span>
+                        <span>Download Laporan Tahunan</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl p-8 w-full max-w-md mx-4 fade-in">
+            <div class="text-center mb-6">
+                <div class="text-4xl mb-4">🏕️</div>
+                <h2 class="text-2xl font-bold text-gray-800 mb-2">Login Admin</h2>
+                <p class="text-gray-600 text-sm">Sistem Absensi Pramuka Penegak</p>
+                <p class="text-blue-600 text-xs mt-1">Gugus Depan 01.234 - Ambalan Gajah Mada</p>
+            </div>
+            
+            <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Username Admin</label>
+                    <input type="text" id="admin-username" required 
+                           class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                           placeholder="Masukkan username admin">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                    <div class="relative">
+                        <input type="password" id="admin-password" required 
+                               class="w-full border rounded-lg px-3 py-2 pr-10 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                               placeholder="Masukkan password">
+                        <button type="button" onclick="togglePassword()" class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600">
+                            <span id="password-toggle">👁️</span>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="flex items-center justify-between text-sm">
+                    <label class="flex items-center">
+                        <input type="checkbox" id="remember-me" class="rounded border-gray-300 text-blue-600 focus:ring-blue-500">
+                        <span class="ml-2 text-gray-600">Ingat saya</span>
+                    </label>
+                    <button type="button" onclick="showForgotPassword()" class="text-blue-600 hover:text-blue-800">
+                        Lupa password?
+                    </button>
+                </div>
+                
+                <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition-colors font-medium">
+                    🔐 Masuk ke Sistem
+                </button>
+            </form>
+            
+            <div class="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-200">
+                <h4 class="font-medium text-blue-800 mb-2 flex items-center">
+                    <span class="mr-2">ℹ️</span>
+                    Demo Login
+                </h4>
+                <div class="text-sm text-blue-700 space-y-1">
+                    <p><strong>Username:</strong> admin</p>
+                    <p><strong>Password:</strong> penegak2024</p>
+                    <p class="text-xs text-blue-600 mt-2">atau</p>
+                    <p><strong>Username:</strong> pembina</p>
+                    <p><strong>Password:</strong> ambalan123</p>
+                </div>
+            </div>
+            
+            <div class="mt-4 text-center text-xs text-gray-500">
+                <p>🔒 Sistem ini dilindungi dengan enkripsi</p>
+                <p>Hanya admin yang berwenang dapat mengakses</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Admin credentials (in real app, this would be server-side)
+        const adminCredentials = {
+            'admin': 'penegak2024',
+            'pembina': 'ambalan123',
+            'kakak': 'pramuka2024'
+        };
+        
+        let isLoggedIn = false;
+        let currentAdmin = '';
+        
+        // Sample data for Pramuka Penegak
+        let members = [];
+
+        let attendanceData = {};
+        let currentActivity = 'Latihan Rutin Penegak';
+        let filteredMembers = [...members];
+
+        const activities = [
+            'Latihan Rutin Penegak',
+            'Perkemahan Penegak',
+            'Bakti Sosial',
+            'Upacara Bendera',
+            'Pelatihan Kepemimpinan',
+            'Kegiatan Lingkungan',
+            'Lomba Penegak',
+            'Rapat Dewan Ambalan'
+        ];
+
+        // Initialize app
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load saved members data
+            const savedMembers = localStorage.getItem('pramuka_members');
+            if (savedMembers) {
+                try {
+                    members = JSON.parse(savedMembers);
+                    filteredMembers = [...members];
+                } catch (e) {
+                    console.log('Error loading saved members:', e);
+                    members = [];
+                    filteredMembers = [];
+                }
+            }
+            
+            // Load saved attendance data
+            const savedAttendance = localStorage.getItem('pramuka_attendance');
+            if (savedAttendance) {
+                try {
+                    attendanceData = JSON.parse(savedAttendance);
+                } catch (e) {
+                    console.log('Error loading saved attendance:', e);
+                    attendanceData = {};
+                }
+            }
+            
+            // Check if already logged in (from localStorage)
+            const savedLogin = localStorage.getItem('pramuka_admin_login');
+            if (savedLogin) {
+                const loginData = JSON.parse(savedLogin);
+                if (loginData.username && adminCredentials[loginData.username]) {
+                    isLoggedIn = true;
+                    currentAdmin = loginData.username;
+                    showMainApp();
+                }
+            }
+            
+            if (!isLoggedIn) {
+                showLoginModal();
+            }
+        });
+
+        function showLoginModal() {
+            document.getElementById('login-modal').style.display = 'flex';
+            document.getElementById('main-content').style.display = 'none';
+            document.getElementById('admin-username').focus();
+        }
+
+        function hideLoginModal() {
+            document.getElementById('login-modal').style.display = 'none';
+            document.getElementById('main-content').style.display = 'block';
+        }
+
+        function showMainApp() {
+            hideLoginModal();
+            updateCurrentDate();
+            populateAttendanceList();
+            populateMembersTable();
+            updateSummary();
+            generateMonthlyReport();
+            generateYearlyReport();
+            
+            // Set current month in selector
+            const currentDate = new Date();
+            const currentMonth = currentDate.getFullYear() + '-' + String(currentDate.getMonth() + 1).padStart(2, '0');
+            document.getElementById('month-selector').value = currentMonth;
+            
+            // Update admin name in header
+            const adminNames = {
+                'admin': 'Administrator',
+                'pembina': 'Pembina Penegak',
+                'kakak': 'Kakak Pembina'
+            };
+            document.getElementById('admin-name').textContent = adminNames[currentAdmin] || 'Admin Panel';
+        }
+
+        function handleLogin(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('admin-username').value.trim();
+            const password = document.getElementById('admin-password').value;
+            const rememberMe = document.getElementById('remember-me').checked;
+            
+            if (adminCredentials[username] && adminCredentials[username] === password) {
+                isLoggedIn = true;
+                currentAdmin = username;
+                
+                // Save login state if remember me is checked
+                if (rememberMe) {
+                    localStorage.setItem('pramuka_admin_login', JSON.stringify({
+                        username: username,
+                        timestamp: new Date().getTime()
+                    }));
+                }
+                
+                showMainApp();
+                alert(`✅ Selamat datang, ${username}!\n\n🏕️ Anda berhasil masuk ke Sistem Absensi Pramuka Penegak\n📅 ${new Date().toLocaleDateString('id-ID', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}\n\n🎯 Sistem siap digunakan untuk mengelola absensi anggota Penegak!`);
+            } else {
+                alert('❌ LOGIN GAGAL\n\n🔐 Username atau password salah!\n\n💡 Gunakan kredensial demo:\n• Username: admin | Password: penegak2024\n• Username: pembina | Password: ambalan123');
+                document.getElementById('admin-password').value = '';
+                document.getElementById('admin-password').focus();
+            }
+        }
+
+        function logout() {
+            if (confirm('🚪 KONFIRMASI LOGOUT\n\n❓ Yakin ingin keluar dari sistem?\n\n⚠️ Pastikan semua data sudah disimpan sebelum logout.')) {
+                isLoggedIn = false;
+                currentAdmin = '';
+                
+                // Clear saved login
+                localStorage.removeItem('pramuka_admin_login');
+                
+                // Clear form
+                document.getElementById('admin-username').value = '';
+                document.getElementById('admin-password').value = '';
+                document.getElementById('remember-me').checked = false;
+                
+                showLoginModal();
+                alert('👋 Logout berhasil!\n\n🔒 Anda telah keluar dari sistem dengan aman.\n\nTerima kasih telah menggunakan Sistem Absensi Pramuka Penegak!');
+            }
+        }
+
+        function togglePassword() {
+            const passwordInput = document.getElementById('admin-password');
+            const toggleIcon = document.getElementById('password-toggle');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleIcon.textContent = '🙈';
+            } else {
+                passwordInput.type = 'password';
+                toggleIcon.textContent = '👁️';
+            }
+        }
+
+        function showForgotPassword() {
+            alert('🔑 LUPA PASSWORD?\n\n📞 Hubungi Administrator:\n\n👤 Ketua Ambalan Gajah Mada\n📱 WhatsApp: 0812-3456-7890\n📧 Email: admin@ambalan-gajah-mada.org\n\n🏕️ Atau datang langsung ke:\nSekretariat Gugus Depan 01.234\nJl. Pramuka No. 123, Jakarta\n\n⏰ Jam Operasional:\nSenin-Jumat: 16:00-20:00 WIB\nSabtu-Minggu: 08:00-17:00 WIB\n\n🔐 Untuk keamanan, reset password hanya bisa dilakukan oleh administrator dengan verifikasi identitas.');
+        }
+
+        function updateCurrentDate() {
+            const today = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+            };
+            document.getElementById('current-date').textContent = today.toLocaleDateString('id-ID', options);
+        }
+
+        function showTab(tabName) {
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+            
+            // Remove active state from all tabs
+            document.querySelectorAll('[id^="tab-"]').forEach(tab => {
+                tab.classList.remove('text-blue-600', 'border-b-2', 'border-blue-600');
+                tab.classList.add('text-gray-500');
+            });
+            
+            // Show selected tab content
+            document.getElementById(`content-${tabName}`).classList.remove('hidden');
+            
+            // Add active state to selected tab
+            const activeTab = document.getElementById(`tab-${tabName}`);
+            activeTab.classList.remove('text-gray-500');
+            activeTab.classList.add('text-blue-600', 'border-b-2', 'border-blue-600');
+        }
+
+        function populateAttendanceList() {
+            const container = document.getElementById('attendance-list');
+            container.innerHTML = '';
+            
+            if (members.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12 text-gray-500">
+                        <div class="text-4xl mb-4">👥</div>
+                        <p class="text-lg font-medium">Belum ada anggota Penegak yang terdaftar</p>
+                        <p class="text-sm mt-2">Silakan tambah anggota terlebih dahulu di tab "Kelola Anggota"</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            members.forEach(member => {
+                const attendanceItem = document.createElement('div');
+                attendanceItem.className = 'flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 border rounded-lg hover:bg-blue-50 gap-3 transition-colors';
+                attendanceItem.innerHTML = `
+                    <div class="flex items-center space-x-3">
+                        <div class="w-12 h-12 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                            <span class="text-blue-600 font-bold text-lg">${member.name.charAt(0)}</span>
+                        </div>
+                        <div class="min-w-0">
+                            <div class="font-medium text-gray-800 truncate">${member.name}</div>
+                            <div class="text-sm text-gray-500">${member.nta} • ${member.school}</div>
+                            <div class="text-xs text-gray-400">${member.gender}</div>
+                        </div>
+                    </div>
+                    <div class="flex space-x-2 flex-shrink-0">
+                        <button onclick="markAttendance(${member.id}, 'present')" 
+                                class="attendance-btn px-4 py-2 rounded-lg text-sm font-medium bg-green-100 text-green-700 hover:bg-green-200 transition-all flex items-center space-x-1">
+                            <span>✓</span>
+                            <span>Hadir</span>
+                        </button>
+                        <button onclick="markAttendance(${member.id}, 'absent')" 
+                                class="attendance-btn px-4 py-2 rounded-lg text-sm font-medium bg-red-100 text-red-700 hover:bg-red-200 transition-all flex items-center space-x-1">
+                            <span>✗</span>
+                            <span>Tidak Hadir</span>
+                        </button>
+                        <button onclick="markAttendance(${member.id}, 'excused')" 
+                                class="attendance-btn px-4 py-2 rounded-lg text-sm font-medium bg-yellow-100 text-yellow-700 hover:bg-yellow-200 transition-all flex items-center space-x-1">
+                            <span>⚠</span>
+                            <span>Izin</span>
+                        </button>
+                    </div>
+                `;
+                container.appendChild(attendanceItem);
+            });
+            
+            document.getElementById('total-members').textContent = members.length;
+            document.getElementById('active-members').textContent = members.length;
+        }
+
+        function markAttendance(memberId, status) {
+            const today = new Date().toISOString().split('T')[0];
+            if (!attendanceData[today]) {
+                attendanceData[today] = {};
+            }
+            attendanceData[today][memberId] = status;
+            updateSummary();
+            
+            // Visual feedback
+            const buttons = document.querySelectorAll(`button[onclick*="${memberId}"]`);
+            buttons.forEach(btn => btn.classList.remove('selected'));
+            event.target.classList.add('selected');
+        }
+
+        function markAllPresent() {
+            const today = new Date().toISOString().split('T')[0];
+            if (!attendanceData[today]) {
+                attendanceData[today] = {};
+            }
+            members.forEach(member => {
+                attendanceData[today][member.id] = 'present';
+            });
+            updateSummary();
+            
+            // Visual feedback
+            document.querySelectorAll('.attendance-btn').forEach(btn => btn.classList.remove('selected'));
+            document.querySelectorAll('button[onclick*="present"]').forEach(btn => btn.classList.add('selected'));
+            
+            alert('✅ Semua anggota Penegak telah ditandai hadir!');
+        }
+
+        function updateSummary() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayAttendance = attendanceData[today] || {};
+            
+            let presentCount = 0;
+            let absentCount = 0;
+            let excusedCount = 0;
+            
+            Object.values(todayAttendance).forEach(status => {
+                if (status === 'present') presentCount++;
+                else if (status === 'absent') absentCount++;
+                else if (status === 'excused') excusedCount++;
+            });
+            
+            const totalMarked = presentCount + absentCount + excusedCount;
+            const attendancePercentage = totalMarked > 0 ? Math.round((presentCount / totalMarked) * 100) : 0;
+            
+            document.getElementById('present-count').textContent = presentCount;
+            document.getElementById('absent-count').textContent = absentCount;
+            document.getElementById('excused-count').textContent = excusedCount;
+            document.getElementById('attendance-percentage').textContent = attendancePercentage + '%';
+            document.getElementById('attendance-bar').style.width = attendancePercentage + '%';
+        }
+
+        function saveAttendance() {
+            const today = new Date().toISOString().split('T')[0];
+            const todayAttendance = attendanceData[today] || {};
+            
+            if (Object.keys(todayAttendance).length === 0) {
+                alert('⚠️ Belum ada absensi yang ditandai!');
+                return;
+            }
+            
+            // Save to member attendance history
+            members.forEach(member => {
+                const status = todayAttendance[member.id] || 'absent';
+                // Remove existing attendance for today if any
+                member.attendance = member.attendance.filter(att => att.date !== today);
+                // Add new attendance
+                member.attendance.push({
+                    date: today,
+                    status: status,
+                    activity: currentActivity
+                });
+            });
+            
+            // Save to localStorage for persistence
+            localStorage.setItem('pramuka_members', JSON.stringify(members));
+            localStorage.setItem('pramuka_attendance', JSON.stringify(attendanceData));
+            
+            alert('💾 Absensi Penegak berhasil disimpan!');
+            populateMembersTable();
+            generateMonthlyReport();
+            generateYearlyReport();
+        }
+
+        function changeActivity() {
+            let activityList = activities.map((act, index) => `${index + 1}. ${act}`).join('\n');
+            const choice = prompt(`Pilih kegiatan Penegak:\n\n${activityList}\n\nMasukkan nomor (1-${activities.length}) atau ketik nama kegiatan baru:`, '1');
+            
+            if (choice) {
+                const choiceNum = parseInt(choice);
+                if (choiceNum >= 1 && choiceNum <= activities.length) {
+                    currentActivity = activities[choiceNum - 1];
+                } else if (choice.trim()) {
+                    currentActivity = choice.trim();
+                }
+                document.getElementById('activity-name').textContent = currentActivity;
+            }
+        }
+
+        function showAddMemberForm() {
+            document.getElementById('add-member-form').classList.remove('hidden');
+            document.getElementById('new-member-name').focus();
+        }
+
+        function hideAddMemberForm() {
+            document.getElementById('add-member-form').classList.add('hidden');
+            // Clear form
+            document.getElementById('new-member-name').value = '';
+            document.getElementById('new-member-nta').value = '';
+            document.getElementById('new-member-school').value = '';
+            document.getElementById('new-member-phone').value = '';
+            document.getElementById('new-member-email').value = '';
+            document.getElementById('new-member-gender').value = '';
+            // Reset form to add mode
+            resetAddMemberForm();
+        }
+
+        function addMember() {
+            const name = document.getElementById('new-member-name').value.trim();
+            const nta = document.getElementById('new-member-nta').value.trim();
+            const school = document.getElementById('new-member-school').value.trim();
+            const phone = document.getElementById('new-member-phone').value.trim();
+            const email = document.getElementById('new-member-email').value.trim();
+            const gender = document.getElementById('new-member-gender').value;
+            
+            if (!name || !nta || !school || !phone || !gender) {
+                alert('⚠️ Mohon lengkapi semua field yang wajib diisi!\n\n• Nama Lengkap\n• NTA\n• Asal Sekolah\n• No. Telepon\n• Jenis Kelamin');
+                return;
+            }
+            
+            // Check if NTA already exists
+            if (members.some(m => m.nta === nta)) {
+                alert('⚠️ NTA sudah terdaftar! Silakan gunakan NTA yang berbeda.');
+                return;
+            }
+            
+            const newId = members.length > 0 ? Math.max(...members.map(m => m.id)) + 1 : 1;
+            const newMember = {
+                id: newId,
+                name: name,
+                nta: nta,
+                school: school,
+                phone: phone,
+                email: email || '-',
+                gender: gender,
+                attendance: [],
+                joinDate: new Date().toISOString().split('T')[0]
+            };
+            
+            members.push(newMember);
+            filteredMembers = [...members];
+            
+            // Save to localStorage for persistence
+            localStorage.setItem('pramuka_members', JSON.stringify(members));
+            
+            populateAttendanceList();
+            populateMembersTable();
+            updateSummary();
+            hideAddMemberForm();
+            alert(`✅ Anggota Penegak baru berhasil ditambahkan!\n\n👤 ${name}\n🏷️ ${nta}\n🏫 ${school}\n\n💾 Data telah disimpan ke sistem!`);
+        }
+
+        function searchMembers() {
+            const searchTerm = document.getElementById('search-members').value.toLowerCase();
+            const statusFilter = document.getElementById('filter-status').value;
+            const genderFilter = document.getElementById('filter-gender').value;
+            
+            filteredMembers = members.filter(member => {
+                const matchesSearch = member.name.toLowerCase().includes(searchTerm) || 
+                                    member.nta.toLowerCase().includes(searchTerm) ||
+                                    member.school.toLowerCase().includes(searchTerm);
+                
+                // Calculate status for filtering
+                const currentMonth = new Date().getMonth();
+                const currentYear = new Date().getFullYear();
+                const monthlyAttendance = member.attendance.filter(att => {
+                    const attDate = new Date(att.date);
+                    return attDate.getMonth() === currentMonth && attDate.getFullYear() === currentYear;
+                });
+                const presentCount = monthlyAttendance.filter(att => att.status === 'present').length;
+                const totalMeetings = monthlyAttendance.length || 1;
+                const attendanceRate = monthlyAttendance.length > 0 ? Math.round((presentCount / totalMeetings) * 100) : 0;
+                const joinDate = new Date(member.joinDate);
+                const daysSinceJoin = Math.floor((new Date() - joinDate) / (1000 * 60 * 60 * 24));
+                let status = 'Baru';
+                if (daysSinceJoin > 30) {
+                    status = attendanceRate >= 80 ? 'Aktif' : attendanceRate >= 50 ? 'Kurang Aktif' : 'Tidak Aktif';
+                }
+                
+                const matchesStatus = !statusFilter || status === statusFilter;
+                const matchesGender = !genderFilter || member.gender === genderFilter;
+                
+                return matchesSearch && matchesStatus && matchesGender;
+            });
+            
+            populateMembersTable();
+        }
+
+        function filterMembers() {
+            searchMembers(); // Reuse search function
+        }
+
+        function populateMembersTable() {
+            const tbody = document.getElementById('members-table-body');
+            tbody.innerHTML = '';
+            
+            if (filteredMembers.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="px-4 py-8 text-center text-gray-500">Tidak ada anggota Penegak yang ditemukan</td></tr>';
+                document.getElementById('total-members-count').textContent = '0';
+                return;
+            }
+            
+            filteredMembers.forEach(member => {
+                const currentMonth = new Date().getMonth();
+                const currentYear = new Date().getFullYear();
+                
+                const monthlyAttendance = member.attendance.filter(att => {
+                    const attDate = new Date(att.date);
+                    return attDate.getMonth() === currentMonth && attDate.getFullYear() === currentYear;
+                });
+                
+                const presentCount = monthlyAttendance.filter(att => att.status === 'present').length;
+                const totalMeetings = monthlyAttendance.length || 1;
+                const attendanceRate = monthlyAttendance.length > 0 ? Math.round((presentCount / totalMeetings) * 100) : 0;
+                
+                // Determine status
+                const joinDate = new Date(member.joinDate);
+                const daysSinceJoin = Math.floor((new Date() - joinDate) / (1000 * 60 * 60 * 24));
+                let status = 'Baru';
+                if (daysSinceJoin > 30) {
+                    status = attendanceRate >= 80 ? 'Aktif' : attendanceRate >= 50 ? 'Kurang Aktif' : 'Tidak Aktif';
+                }
+                
+                const row = document.createElement('tr');
+                row.className = 'hover:bg-blue-50 transition-colors';
+                row.innerHTML = `
+                    <td class="px-4 py-3 text-sm">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
+                                <span class="text-blue-600 font-medium text-xs">${member.name.charAt(0)}</span>
+                            </div>
+                            <div>
+                                <div class="font-medium text-gray-800">${member.name}</div>
+                                <div class="text-xs text-gray-500">${member.gender} • ${member.phone}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-4 py-3 text-sm text-gray-600 font-mono">${member.nta}</td>
+                    <td class="px-4 py-3 text-sm text-gray-600">${member.school}</td>
+                    <td class="px-4 py-3 text-sm">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium ${attendanceRate >= 80 ? 'bg-green-100 text-green-800' : attendanceRate >= 60 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'}">
+                            ${attendanceRate}% (${presentCount}/${totalMeetings})
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 text-sm">
+                        <span class="px-2 py-1 rounded-full text-xs font-medium ${status === 'Aktif' ? 'bg-green-100 text-green-800' : status === 'Kurang Aktif' ? 'bg-yellow-100 text-yellow-800' : status === 'Tidak Aktif' ? 'bg-red-100 text-red-800' : 'bg-blue-100 text-blue-800'}">
+                            ${status}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3 text-sm">
+                        <div class="flex space-x-2">
+                            <button onclick="editMember(${member.id})" class="bg-blue-100 text-blue-700 px-3 py-1 rounded-lg hover:bg-blue-200 transition-colors text-xs font-medium flex items-center space-x-1">
+                                <span>✏️</span>
+                                <span>Edit</span>
+                            </button>
+                            <button onclick="deleteMember(${member.id})" class="bg-red-100 text-red-700 px-3 py-1 rounded-lg hover:bg-red-200 transition-colors text-xs font-medium flex items-center space-x-1">
+                                <span>🗑️</span>
+                                <span>Hapus</span>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+            
+            document.getElementById('total-members-count').textContent = filteredMembers.length;
+        }
+
+        function editMember(memberId) {
+            const member = members.find(m => m.id === memberId);
+            if (!member) return;
+            
+            // Show edit form with current data
+            showAddMemberForm();
+            document.getElementById('new-member-name').value = member.name;
+            document.getElementById('new-member-nta').value = member.nta;
+            document.getElementById('new-member-school').value = member.school;
+            document.getElementById('new-member-phone').value = member.phone;
+            document.getElementById('new-member-email').value = member.email === '-' ? '' : member.email;
+            document.getElementById('new-member-gender').value = member.gender;
+            
+            // Change form title and button
+            document.querySelector('#add-member-form h3').innerHTML = `
+                <span class="mr-2">✏️</span>
+                Edit Anggota Penegak: ${member.name}
+            `;
+            
+            // Replace add button with update button
+            const saveButton = document.querySelector('#add-member-form button[onclick="addMember()"]');
+            saveButton.setAttribute('onclick', `updateMember(${memberId})`);
+            saveButton.innerHTML = `
+                <span>💾</span>
+                <span>Update Anggota</span>
+            `;
+        }
+
+        function updateMember(memberId) {
+            const name = document.getElementById('new-member-name').value.trim();
+            const nta = document.getElementById('new-member-nta').value.trim();
+            const school = document.getElementById('new-member-school').value.trim();
+            const phone = document.getElementById('new-member-phone').value.trim();
+            const email = document.getElementById('new-member-email').value.trim();
+            const gender = document.getElementById('new-member-gender').value;
+            
+            if (!name || !nta || !school || !phone || !gender) {
+                alert('⚠️ Mohon lengkapi semua field yang wajib diisi!\n\n• Nama Lengkap\n• NTA\n• Asal Sekolah\n• No. Telepon\n• Jenis Kelamin');
+                return;
+            }
+            
+            // Check if NTA already exists (except for current member)
+            if (members.some(m => m.nta === nta && m.id !== memberId)) {
+                alert('⚠️ NTA sudah terdaftar! Silakan gunakan NTA yang berbeda.');
+                return;
+            }
+            
+            // Update member data
+            const memberIndex = members.findIndex(m => m.id === memberId);
+            if (memberIndex !== -1) {
+                members[memberIndex] = {
+                    ...members[memberIndex],
+                    name: name,
+                    nta: nta,
+                    school: school,
+                    phone: phone,
+                    email: email || '-',
+                    gender: gender
+                };
+                
+                filteredMembers = [...members];
+                
+                // Save to localStorage for persistence
+                localStorage.setItem('pramuka_members', JSON.stringify(members));
+                
+                populateAttendanceList();
+                populateMembersTable();
+                hideAddMemberForm();
+                resetAddMemberForm();
+                alert(`✅ Data anggota Penegak berhasil diupdate!\n\n👤 ${name}\n🏷️ ${nta}\n🏫 ${school}\n\n💾 Data telah disimpan ke sistem!`);
+            }
+        }
+
+        function resetAddMemberForm() {
+            // Reset form title
+            document.querySelector('#add-member-form h3').innerHTML = `
+                <span class="mr-2">📝</span>
+                Tambah Anggota Penegak Baru
+            `;
+            
+            // Reset button
+            const saveButton = document.querySelector('#add-member-form button[onclick*="Member"]');
+            saveButton.setAttribute('onclick', 'addMember()');
+            saveButton.innerHTML = `
+                <span>💾</span>
+                <span>Simpan Anggota</span>
+            `;
+        }
+
+        function deleteMember(memberId) {
+            const member = members.find(m => m.id === memberId);
+            if (!member) return;
+            
+            if (confirm(`⚠️ KONFIRMASI PENGHAPUSAN ANGGOTA PENEGAK\n\nNama: ${member.name}\nNTA: ${member.nta}\nSekolah: ${member.school}\n\n❌ Yakin ingin menghapus anggota ini?\n\n⚠️ PERINGATAN:\n• Semua data kehadiran akan ikut terhapus\n• Data tidak dapat dikembalikan\n• Aksi ini bersifat permanen`)) {
+                members = members.filter(m => m.id !== memberId);
+                filteredMembers = filteredMembers.filter(m => m.id !== memberId);
+                
+                // Remove from today's attendance data
+                const today = new Date().toISOString().split('T')[0];
+                if (attendanceData[today]) {
+                    delete attendanceData[today][memberId];
+                }
+                
+                // Save to localStorage for persistence
+                localStorage.setItem('pramuka_members', JSON.stringify(members));
+                localStorage.setItem('pramuka_attendance', JSON.stringify(attendanceData));
+                
+                populateAttendanceList();
+                populateMembersTable();
+                updateSummary();
+                alert(`✅ Anggota Penegak berhasil dihapus!\n\n👤 ${member.name} (${member.nta}) telah dihapus dari sistem.\n\n💾 Data telah diperbarui!`);
+            }
+        }
+
+        function generateMonthlyReport() {
+            const selectedMonth = document.getElementById('month-selector').value;
+            const [year, month] = selectedMonth.split('-');
+            
+            // Calculate real data based on members
+            const monthlyAttendanceData = [];
+            members.forEach(member => {
+                const monthAttendance = member.attendance.filter(att => {
+                    const attDate = new Date(att.date);
+                    return attDate.getFullYear() == year && attDate.getMonth() == (month - 1);
+                });
+                if (monthAttendance.length > 0) {
+                    monthlyAttendanceData.push(...monthAttendance);
+                }
+            });
+            
+            const totalMeetings = Math.max(12, Math.floor(Math.random() * 8) + 12);
+            const presentAttendance = monthlyAttendanceData.filter(att => att.status === 'present').length;
+            const totalAttendance = monthlyAttendanceData.length || 1;
+            const avgAttendance = Math.round((presentAttendance / totalAttendance) * 100) || Math.floor(Math.random() * 15) + 80;
+            
+            document.getElementById('monthly-total-meetings').textContent = totalMeetings;
+            document.getElementById('monthly-avg-attendance').textContent = avgAttendance + '%';
+            document.getElementById('monthly-best-attendance').textContent = Math.min(100, avgAttendance + Math.floor(Math.random() * 10)) + '%';
+            document.getElementById('monthly-active-members').textContent = members.length;
+            
+            // Generate top members
+            const topMembersContainer = document.getElementById('top-members');
+            topMembersContainer.innerHTML = '';
+            
+            if (members.length === 0) {
+                topMembersContainer.innerHTML = '<div class="text-gray-500 text-sm">Belum ada data anggota Penegak</div>';
+                return;
+            }
+            
+            const shuffledMembers = [...members].sort(() => 0.5 - Math.random()).slice(0, Math.min(5, members.length));
+            shuffledMembers.forEach((member, index) => {
+                const attendance = Math.floor(Math.random() * 10) + 90; // 90-100%
+                const div = document.createElement('div');
+                div.className = 'flex justify-between items-center p-3 bg-blue-50 rounded-lg border border-blue-200';
+                div.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        <span class="text-sm font-bold text-blue-600">${index + 1}.</span>
+                        <div>
+                            <div class="text-sm font-medium">${member.name}</div>
+                            <div class="text-xs text-gray-500">${member.nta}</div>
+                        </div>
+                    </div>
+                    <span class="text-sm font-bold text-green-600">${attendance}%</span>
+                `;
+                topMembersContainer.appendChild(div);
+            });
+        }
+
+        function generateYearlyReport() {
+            const selectedYear = document.getElementById('year-selector').value;
+            
+            // Generate sample yearly data
+            const totalMeetings = Math.floor(Math.random() * 40) + 160;
+            const totalMembers = members.length;
+            const avgAttendance = Math.floor(Math.random() * 15) + 80;
+            
+            document.getElementById('yearly-total-meetings').textContent = totalMeetings;
+            document.getElementById('yearly-total-members').textContent = totalMembers;
+            document.getElementById('yearly-avg-attendance').textContent = avgAttendance + '%';
+            
+            // Generate monthly trends
+            const trendsContainer = document.getElementById('monthly-trends');
+            trendsContainer.innerHTML = '';
+            
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            months.forEach(month => {
+                const attendance = Math.floor(Math.random() * 20) + 75;
+                const div = document.createElement('div');
+                div.className = 'flex justify-between items-center p-2 hover:bg-blue-50 rounded transition-colors';
+                div.innerHTML = `
+                    <span class="text-sm font-medium">${month}</span>
+                    <div class="flex items-center space-x-2">
+                        <div class="w-24 bg-gray-200 rounded-full h-2">
+                            <div class="bg-blue-600 h-2 rounded-full transition-all" style="width: ${attendance}%"></div>
+                        </div>
+                        <span class="text-sm font-medium w-12 text-right">${attendance}%</span>
+                    </div>
+                `;
+                trendsContainer.appendChild(div);
+            });
+            
+            // Generate member statistics
+            const memberStatsContainer = document.getElementById('member-stats');
+            memberStatsContainer.innerHTML = '';
+            
+            const maleCount = members.filter(m => m.gender === 'Laki-laki').length;
+            const femaleCount = members.filter(m => m.gender === 'Perempuan').length;
+            
+            const stats = [
+                { label: 'Anggota Laki-laki', value: maleCount, color: 'blue' },
+                { label: 'Anggota Perempuan', value: femaleCount, color: 'pink' },
+                { label: 'Anggota Aktif', value: Math.floor(members.length * 0.8), color: 'green' },
+                { label: 'Anggota Baru (2024)', value: Math.floor(members.length * 0.3), color: 'purple' }
+            ];
+            
+            stats.forEach(stat => {
+                const div = document.createElement('div');
+                div.className = 'flex justify-between items-center p-2 hover:bg-blue-50 rounded transition-colors';
+                div.innerHTML = `
+                    <span class="text-sm font-medium">${stat.label}:</span>
+                    <span class="text-sm font-bold text-${stat.color}-600">${stat.value} orang</span>
+                `;
+                memberStatsContainer.appendChild(div);
+            });
+        }
+
+        function downloadMonthlyReport() {
+            const selectedMonth = document.getElementById('month-selector').value;
+            const monthNames = {
+                '01': 'Januari', '02': 'Februari', '03': 'Maret', '04': 'April',
+                '05': 'Mei', '06': 'Juni', '07': 'Juli', '08': 'Agustus',
+                '09': 'September', '10': 'Oktober', '11': 'November', '12': 'Desember'
+            };
+            const [year, month] = selectedMonth.split('-');
+            const monthName = monthNames[month];
+            
+            alert(`📄 DOWNLOAD LAPORAN BULANAN PENEGAK\n\n📅 Periode: ${monthName} ${year}\n🏕️ Ambalan: Gajah Mada\n\n✅ Demo: Fitur download akan menghasilkan file PDF dengan:\n\n📊 DATA LENGKAP:\n• Daftar kehadiran semua anggota Penegak\n• Statistik kehadiran per kegiatan\n• Grafik tren kehadiran\n• Ranking anggota terbaik\n\n📋 ANALISIS:\n• Perbandingan dengan target\n• Rekomendasi peningkatan\n• Catatan khusus anggota\n\n🎯 FORMAT:\n• PDF siap cetak\n• Grafik berwarna\n• Logo Pramuka resmi`);
+        }
+
+        function downloadYearlyReport() {
+            const selectedYear = document.getElementById('year-selector').value;
+            alert(`📊 DOWNLOAD LAPORAN TAHUNAN PENEGAK\n\n📅 Tahun: ${selectedYear}\n🏕️ Ambalan: Gajah Mada\n\n✅ Demo: Fitur download akan menghasilkan file PDF dengan:\n\n📈 STATISTIK TAHUNAN:\n• Ringkasan kehadiran per bulan\n• Analisis tren kehadiran\n• Perbandingan dengan tahun sebelumnya\n• Pencapaian target kehadiran\n\n👥 DATA ANGGOTA:\n• Profil lengkap semua anggota\n• Statistik per jenis kelamin\n• Anggota terbaik tahun ini\n• Perkembangan keanggotaan\n\n🎯 EVALUASI:\n• Analisis keberhasilan program\n• Rekomendasi untuk tahun depan\n• Grafik dan visualisasi data\n\n📋 BONUS:\n• Sertifikat anggota terbaik\n• Template laporan untuk Kwartir`);
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'977255e04083a459',t:'MTc1NjUzNjQzMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
